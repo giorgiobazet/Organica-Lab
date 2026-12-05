@@ -11,6 +11,7 @@ import { getCachedByCid } from "@/data/molecules3d";
 import { normalizarNome, traduzirNome } from "@/data/nomesQuimicos";
 import { fetchCidByName, fetchCidBySmiles, fetchProperties, fetchSdf3D } from "@/services/pubchem";
 import { cn } from "@/lib/utils";
+import { comLogo } from "@/lib/logo";
 import { BuscaMolecula, type EscolhaBusca } from "./BuscaMolecula";
 import { EditorMolecula } from "./EditorMolecula";
 import { gerarMolecula, type MoleculaGerada } from "./ocl";
@@ -373,12 +374,19 @@ export function LaboratorioMolecular() {
     [avisar],
   );
 
-  const exportarPng = () => {
+  const exportarPng = async () => {
     const v = viewerRef.current;
     if (!v || !mol) return;
+    const nomeArquivo = `${normalizarNome(mol.nome).replace(/[^a-z0-9]+/g, "-")}.png`;
+    let href = v.pngURI();
+    try {
+      href = await comLogo(href);
+    } catch {
+      /* sem a logo, exporta a imagem original */
+    }
     const a = document.createElement("a");
-    a.href = v.pngURI();
-    a.download = `${normalizarNome(mol.nome).replace(/[^a-z0-9]+/g, "-")}.png`;
+    a.href = href;
+    a.download = nomeArquivo;
     a.click();
   };
 
