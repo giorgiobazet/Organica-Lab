@@ -6,6 +6,7 @@ import { AtSign, Check, Circle, Eye, EyeOff, FlaskConical, GraduationCap, Hash, 
 import { useAuth } from "@/context/AuthContext";
 import { AuthError } from "@/lib/firebase";
 import {
+  DOMINIO_EMAIL,
   EXEMPLO_MATRICULA,
   MATRICULA_MAX_PERFIL,
   REQUISITOS_SENHA,
@@ -234,7 +235,7 @@ function LoginForm({
   return (
     <form onSubmit={onSubmit} className="space-y-4" noValidate>
       <Field icon={<AtSign className="h-4 w-4" />} label="E-mail">
-        <input className="lab-input pl-9" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="seu.email@exemplo.com" />
+        <input className="lab-input pl-9" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder={`nome@${DOMINIO_EMAIL[perfil]}`} />
       </Field>
       <Field icon={<KeyRound className="h-4 w-4" />} label="Senha">
         <CampoSenha value={senha} onChange={setSenha} autoComplete="current-password" />
@@ -295,9 +296,10 @@ function CadastroForm({ perfil, onEntrar }: { perfil: Perfil; onEntrar: () => vo
       <Field icon={<User className="h-4 w-4" />} label="Nome completo" error={errors.nome}>
         <input className="lab-input pl-9" autoComplete="name" value={form.nome} onChange={set("nome")} placeholder="Nome e sobrenome" />
       </Field>
-      <Field icon={<AtSign className="h-4 w-4" />} label="E-mail institucional ou pessoal" error={errors.email}>
-        <input className="lab-input pl-9" type="email" autoComplete="email" value={form.email} onChange={set("email")} placeholder="seu.email@exemplo.com" />
+      <Field icon={<AtSign className="h-4 w-4" />} label="E-mail institucional" error={errors.email}>
+        <input className="lab-input pl-9" type="email" autoComplete="email" value={form.email} onChange={set("email")} placeholder={`nome@${DOMINIO_EMAIL[perfil]}`} />
       </Field>
+      {!errors.email && <p className="-mt-2 text-xs text-muted">Use o e-mail @{DOMINIO_EMAIL[perfil]}: é nele que chega o link de verificação.</p>}
       <Field icon={<Hash className="h-4 w-4" />} label={s.rotuloMatricula} error={errors.matricula}>
         <input
           className="lab-input pl-9 font-mono"

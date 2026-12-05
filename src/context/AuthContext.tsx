@@ -10,7 +10,7 @@ import {
   type UltimoExperimento,
   type UserProfile,
 } from "@/lib/firebase";
-import { ROTULO_PERFIL, type CadastroInput, type Perfil } from "@/lib/validation";
+import { MSG_DOMINIO, ROTULO_PERFIL, emailInstitucional, perfilDaMatricula, perfilDoEmail, type CadastroInput, type Perfil } from "@/lib/validation";
 import { apagarDadosVinculados, sincronizarProgresso, souAdmin, statusProfessor, turmasDisponiveis, type StatusProfessor } from "@/lib/turmas";
 
 /** Papéis que dependem de aprovação (só existem com o Firebase configurado). */
@@ -54,6 +54,8 @@ interface AuthContextValue {
   /** Exclui a conta e os dados ligados a ela (pede a senha de novo). */
   deleteAccount(senha: string): Promise<void>;
   papel: Papel;
+  /** Conta verificada cujo e-mail não é institucional (e que não é de administrador): sem acesso ao conteúdo. */
+  restrito: boolean;
   recarregarPapel(): Promise<void>;
   /** Relê o perfil do banco (ex.: depois de entrar numa turma). */
   recarregarPerfil(): Promise<void>;
@@ -115,6 +117,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const signUp = useCallback(
     async (input: CadastroInput) => {
+      // Só e-mail institucional, coerente com a matrícula (a mesma regra vale no servidor).
+      const dominio = perfilDoEmail(input.email);
+      if (!dominio) throw new AuthError("app/email-nao-institucional", MSG_DOMINIO);
+      if (dominio !== perfilDaMatricula(input.matricula)) {
+        throw new AuthError("app/email-diferente-da-matricula", "O e-mail não combina com a matrícula: alunos usam @graduacao.uerj.br e professores e técnicos usam @uerj.br.");
+      }
       const b = requireBackend();
       const u = await b.signUp(input);
       setUser(u);
@@ -292,6 +300,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     resetPassword,
     deleteAccount,
     papel,
+    restrito: status === "verified" && papel.carregado && !papel.admin && !emailInstitucional(user?.email ?? ""),
     recarregarPapel,
     recarregarPerfil,
   };

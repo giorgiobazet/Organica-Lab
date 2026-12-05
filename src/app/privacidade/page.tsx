@@ -38,7 +38,7 @@ export default function PrivacidadePage() {
         <section className="space-y-2">
           <h2>2. Quais dados coletamos</h2>
           <ul>
-            <li><b>Cadastro:</b> nome completo, e-mail, matrícula e o perfil derivado dela (aluno ou professor/técnico).</li>
+            <li><b>Cadastro:</b> nome completo, e-mail institucional da UERJ (@graduacao.uerj.br para alunos e @uerj.br para professores e técnicos), matrícula e o perfil derivado dela (aluno ou professor/técnico).</li>
             <li><b>Estudo:</b> XP, jogos concluídos e o último jogo acessado.</li>
             <li><b>Turmas:</b> os códigos das turmas em que você entrou.</li>
             <li><b>Professores:</b> o pedido de validação (nome, e-mail e matrícula funcional) e a decisão tomada.</li>

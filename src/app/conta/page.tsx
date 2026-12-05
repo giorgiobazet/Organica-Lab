@@ -13,7 +13,7 @@ import { ROTULO_PERFIL } from "@/lib/validation";
 
 export default function ContaPage() {
   return (
-    <RequireVerified>
+    <RequireVerified permitirRestrito>
       <LabHeader />
       <Conta />
       <Rodape />

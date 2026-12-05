@@ -22,6 +22,36 @@ export const ROTULO_PERFIL: Record<Perfil, string> = { aluno: "Aluno(a)", servid
 /** Tamanho máximo do campo de matrícula em cada sessão (servidor: 00000-0). */
 export const MATRICULA_MAX_PERFIL: Record<Perfil, number> = { aluno: 12, servidor: 7 };
 
+/**
+ * E-mail institucional da UERJ: o acesso é só por ele. Alunos usam @graduacao.uerj.br e
+ * professores e técnicos usam @uerj.br. A mesma regra está em `firestore.rules`.
+ */
+export const DOMINIO_EMAIL: Record<Perfil, string> = { aluno: "graduacao.uerj.br", servidor: "uerj.br" };
+
+/** Perfil indicado pelo domínio do e-mail (domínio exato), ou null se não for institucional. */
+export function perfilDoEmail(email: string): Perfil | null {
+  const dominio = email.trim().toLowerCase().split("@").pop() ?? "";
+  if (dominio === DOMINIO_EMAIL.aluno) return "aluno";
+  if (dominio === DOMINIO_EMAIL.servidor) return "servidor";
+  return null;
+}
+
+export const emailInstitucional = (email: string): boolean => perfilDoEmail(email) !== null;
+
+export const MSG_DOMINIO = `O acesso é só com e-mail institucional: @${DOMINIO_EMAIL.aluno} para alunos e @${DOMINIO_EMAIL.servidor} para professores e técnicos.`;
+
+/** Confere se o e-mail pertence ao domínio da sessão escolhida (sem perfil: aceita os dois). */
+export function validarEmailInstitucional(email: string, perfil?: Perfil): string | undefined {
+  const dominio = perfilDoEmail(email);
+  if (!dominio) return perfil ? `Use o seu e-mail @${DOMINIO_EMAIL[perfil]}.` : MSG_DOMINIO;
+  if (perfil && dominio !== perfil) {
+    return perfil === "aluno"
+      ? `Alunos usam o e-mail @${DOMINIO_EMAIL.aluno}. Para @${DOMINIO_EMAIL.servidor}, use a aba Professor / Técnico.`
+      : `Professores e técnicos usam o e-mail @${DOMINIO_EMAIL.servidor}. Para @${DOMINIO_EMAIL.aluno}, use a aba Aluno.`;
+  }
+  return undefined;
+}
+
 /** Formata o que foi digitado no campo de matrícula da sessão escolhida. */
 export function mascaraMatricula(valor: string, perfil: Perfil): string {
   const digitos = valor.replace(/\D/g, "");
@@ -80,7 +110,7 @@ export function validarSenha(senha: string): string | undefined {
 export function validarCadastro(input: CadastroInput, perfil?: Perfil): CadastroErrors {
   const errors: CadastroErrors = {
     nome: validarNome(input.nome),
-    email: validarEmail(input.email),
+    email: validarEmail(input.email) ?? validarEmailInstitucional(input.email, perfil),
     matricula: validarMatricula(input.matricula, perfil),
     senha: validarSenha(input.senha),
   };

@@ -1,5 +1,6 @@
 rules_version = '2';
 
+// O acesso é só com e-mail institucional da UERJ (veja `institucional()`); o administrador é exceção.
 // Cada usuário (aluno ou servidor) lê e escreve apenas o próprio perfil.
 // Professores só ganham acesso a turmas depois de aprovados pelo administrador
 // (coleção `professores`, que só o administrador escreve). Administradores são
@@ -9,14 +10,25 @@ service cloud.firestore {
     function logado() {
       return request.auth != null;
     }
-    function verificado() {
+    function verificadoBase() {
       return logado() && request.auth.token.email_verified == true;
+    }
+    // E-mail da UERJ já verificado: @graduacao.uerj.br (alunos) ou @uerj.br (professores e técnicos).
+    // Quem não passa por aqui não lê nem grava nada além do próprio perfil (e do pedido de exclusão).
+    function institucional() {
+      return verificadoBase()
+        && request.auth.token.email is string
+        && request.auth.token.email.lower().matches('^[^@]+@(graduacao[.])?uerj[.]br$');
+    }
+    // Acesso liberado: e-mail institucional verificado, ou administrador (documento em admins).
+    function verificado() {
+      return institucional() || admin();
     }
     function eu(uid) {
       return logado() && request.auth.uid == uid;
     }
     function admin() {
-      return verificado() && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+      return verificadoBase() && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
     }
     function professorAprovado() {
       return verificado() && exists(/databases/$(database)/documents/professores/$(request.auth.uid));
@@ -51,6 +63,9 @@ service cloud.firestore {
         // O perfil só identifica o usuário: o acesso de professor depende da aprovação (coleção professores).
         && ((request.resource.data.matricula.matches('^[0-9]{12}$') && request.resource.data.perfil == 'aluno')
           || (request.resource.data.matricula.matches('^[0-9]{5}-[0-9]$') && request.resource.data.perfil == 'servidor'))
+        // Só e-mail institucional, coerente com o perfil: aluno em @graduacao.uerj.br, servidor em @uerj.br.
+        && ((request.resource.data.perfil == 'aluno' && request.auth.token.email.lower().matches('^[^@]+@graduacao[.]uerj[.]br$'))
+          || (request.resource.data.perfil == 'servidor' && request.auth.token.email.lower().matches('^[^@]+@uerj[.]br$')))
         && request.resource.data.xp == 0;
 
       allow read: if eu(uid);

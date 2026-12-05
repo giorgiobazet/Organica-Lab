@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { FlaskConical } from "lucide-react";
+import { AcessoRestrito } from "@/components/auth/AcessoRestrito";
 import { useAuth } from "@/context/AuthContext";
 
 export const CHAVE_DESTINO = "organicalab:destino-apos-login";
@@ -23,8 +24,8 @@ export function destinoAposLogin(): string {
  * Proteção de rotas: só renderiza os filhos para usuário logado com emailVerified === true.
  * Qualquer outro estado redireciona para "/".
  */
-export function RequireVerified({ children }: { children: React.ReactNode }) {
-  const { status } = useAuth();
+export function RequireVerified({ children, permitirRestrito = false }: { children: React.ReactNode; /** Deixa passar contas sem e-mail institucional (só a página Minha conta, para apagar os dados). */ permitirRestrito?: boolean }) {
+  const { status, papel, restrito } = useAuth();
   const router = useRouter();
 
   useEffect(() => {
@@ -39,7 +40,10 @@ export function RequireVerified({ children }: { children: React.ReactNode }) {
     }
   }, [status, router]);
 
-  if (status !== "verified") {
+  if (status === "verified" && papel.carregado && restrito && !permitirRestrito) return <AcessoRestrito />;
+
+  // Espera também o papel (administrador ou não) carregar, para não piscar a tela de acesso restrito.
+  if (status !== "verified" || !papel.carregado) {
     return (
       <div className="flex min-h-screen items-center justify-center">
         <div className="flex items-center gap-3 text-muted">
